@@ -26,6 +26,8 @@ National VOAD takes it over.
 
 ## A state site subscribes
 
-In its `astro.config.mjs`: `voad({ ..., national: true })`. While this repo is private, the site's
-Workers Builds settings need a build variable `NATIONAL_TOKEN` (a read-only token for this repo).
+In its `astro.config.mjs`: `voad({ ..., national: true })`. This repo is public (its text is already
+public on nvoad.org), so state builds need no token. `NATIONAL_TOKEN` is only for a private fork.
 To work on these pages locally, build a state site with `NATIONAL_DIR=<path to this folder>`.
+
+The page text and pictures belong to National VOAD; they are here so state sites can show them.

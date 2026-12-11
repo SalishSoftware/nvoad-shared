@@ -1,0 +1,33 @@
+# When National's pages change, rebuild every state site that shows them (ADR-0005, ADR-0016 fan-out).
+# Secret DEPLOY_HOOKS: one Workers Builds Deploy Hook address per line, one per subscribing state site
+# (Cloudflare: the site's Worker > Settings > Builds > Deploy Hooks, branch main). The addresses are
+# credentials: keep them only in this secret.
+name: Rebuild state sites
+on:
+  push:
+    branches: [main]
+    paths: ['pages/**', 'files/**', 'national.json']
+  workflow_dispatch:
+permissions: {}
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Call each state site's Deploy Hook
+        env:
+          DEPLOY_HOOKS: ${{ secrets.DEPLOY_HOOKS }}
+        run: |
+          if [ -z "$DEPLOY_HOOKS" ]; then echo "::warning::No DEPLOY_HOOKS secret yet; state sites pick up the change at their next publish"; exit 0; fi
+          n=0; failed=0
+          while IFS= read -r hook; do
+            hook="${hook%%#*}"; hook="$(echo "$hook" | tr -d '[:space:]')"
+            [ -z "$hook" ] && continue
+            n=$((n+1))
+            if curl -fsS -X POST "$hook" -o /tmp/out.json; then
+              echo "Site $n: $(jq -r '.result.worker // "?"' /tmp/out.json) build $(jq -r '.result.build_uuid // "?"' /tmp/out.json)"
+            else
+              echo "::error::Site $n: the Deploy Hook call failed"; failed=$((failed+1))
+            fi
+          done <<< "$DEPLOY_HOOKS"
+          echo "$n state sites asked to rebuild, $failed failed"
+          [ "$failed" -eq 0 ]
